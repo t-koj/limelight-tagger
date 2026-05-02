@@ -1,0 +1,116 @@
+import sys
+import tempfile
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
+
+from cli import _parse_args, _validate_args, main
+
+
+class TestParseArgs:
+    def test_parse_minimal_args(self):
+        """Parse minimal required arguments."""
+        args = _parse_args(["/path/to/images"])
+        assert args.input_dir == "/path/to/images"
+        assert args.prefix == ".tag/"
+        assert args.suffix == ".txt"
+        assert args.add_parent_name is False
+        assert args.debug is False
+
+    def test_parse_all_args(self):
+        """Parse all command line arguments."""
+        args = _parse_args([
+            "/path/to/images",
+            "--prefix", "captions/",
+            "--suffix", ".caption",
+            "--add-parent-name",
+            "--debug",
+        ])
+        assert args.input_dir == "/path/to/images"
+        assert args.prefix == "captions/"
+        assert args.suffix == ".caption"
+        assert args.add_parent_name is True
+        assert args.debug is True
+
+    def test_parse_custom_prefix_only(self):
+        """Parse with custom prefix."""
+        args = _parse_args([
+            "/path/to/images",
+            "--prefix", "my_captions/",
+        ])
+        assert args.prefix == "my_captions/"
+
+    def test_parse_custom_suffix_only(self):
+        """Parse with custom suffix."""
+        args = _parse_args([
+            "/path/to/images",
+            "--suffix", ".json",
+        ])
+        assert args.suffix == ".json"
+
+
+class TestValidateArgs:
+    def test_validate_valid_directory(self):
+        """Validation passes for valid directory."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            args = _parse_args([tmpdir])
+            _validate_args(args)
+
+    def test_validate_nonexistent_directory(self):
+        """Validation fails for nonexistent directory."""
+        args = _parse_args(["/nonexistent/path"])
+        with pytest.raises(ValueError, match="does not exist"):
+            _validate_args(args)
+
+    def test_validate_file_instead_of_directory(self):
+        """Validation fails if input is a file, not directory."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmppath = Path(tmpdir)
+            file_path = tmppath / "file.txt"
+            file_path.touch()
+
+            args = _parse_args([str(file_path)])
+            with pytest.raises(ValueError, match="not a directory"):
+                _validate_args(args)
+
+
+class TestMain:
+    def test_main_with_nonexistent_input_returns_1(self):
+        """main returns exit code 1 for nonexistent input."""
+        exit_code = main(["/nonexistent/path"])
+        assert exit_code == 1
+
+    @patch("limelight_tagger.cli.ModelManager")
+    def test_main_with_model_error_returns_2(self, mock_manager_class):
+        """main returns exit code 2 on model initialization error."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            mock_manager = MagicMock()
+            mock_manager.ensure_model_loaded.side_effect = RuntimeError("Model download failed")
+            mock_manager_class.return_value = mock_manager
+
+            exit_code = main([tmpdir])
+            assert exit_code == 2
+
+    @patch("limelight_tagger.cli.scan_images")
+    @patch("limelight_tagger.cli.ImageTagger")
+    @patch("limelight_tagger.cli.ModelManager")
+    def test_main_empty_directory_returns_0(self, mock_manager_class, mock_tagger_class, mock_scan):
+        """main returns 0 for empty directory."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            mock_manager = MagicMock()
+            mock_manager.get_model_path.return_value = Path("/model")
+            mock_manager.get_tags_path.return_value = Path("/tags")
+            mock_manager_class.return_value = mock_manager
+
+            mock_scan.return_value = []
+
+            exit_code = main([tmpdir])
+            assert exit_code == 0
+
+    def test_main_no_args_shows_help(self, capsys):
+        """main with no args shows help."""
+        with pytest.raises(SystemExit):
+            main([])

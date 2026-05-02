@@ -1,0 +1,6 @@
+[submodule "claude"]
+	path = claude
+	url = git@github.com:t-koj/claude-rules.git
+[submodule ".claude"]
+	path = .claude
+	url = git@github.com:t-koj/claude-rules.git
