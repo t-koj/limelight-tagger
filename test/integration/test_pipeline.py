@@ -46,7 +46,7 @@ class TestPipeline:
         assert exit_code == 0
 
         # Check that caption file was created with correct path
-        caption_path = temp_image_dir / "captions" / "image0.caption"
+        caption_path = temp_image_dir / "captions" / "image0.jpg.caption"
         assert caption_path.exists()
         assert caption_path.read_text() == "tag1, tag2"
 
@@ -74,7 +74,7 @@ class TestPipeline:
         assert exit_code == 0
 
         # Check that caption file includes parent directory name
-        caption_path = temp_nested_image_dir / "category1" / "image0.txt"
+        caption_path = temp_nested_image_dir / "category1" / "image0.jpg.txt"
         assert caption_path.exists()
         content = caption_path.read_text()
         assert "category1" in content
@@ -105,7 +105,7 @@ class TestPipeline:
         assert exit_code == 0
 
         # Check that some captions were created (2 succeeded, 1 failed)
-        captions = list(temp_image_dir.glob(".tag/*.txt"))
+        captions = list(temp_image_dir.glob(".tag/*.jpg.txt"))
         assert len(captions) == 2
 
     @patch("src.cli.ImageTagger")

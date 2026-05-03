@@ -631,7 +631,7 @@ output_dir.mkdir(parents=True, exist_ok=True)  # ディレクトリ自動作成
 ```python
 # 画像が存在する場合は必ず進捗バーを表示
 if image_count > 0:
-    for image_path in tqdm(image_paths, desc="Processing images"):
+    for image_path in tqdm(image_paths, desc="Tagging"):
         # 推論と出力処理
         pass
 ```

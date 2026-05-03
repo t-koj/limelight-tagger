@@ -148,7 +148,7 @@ def _run_pipeline(args: argparse.Namespace) -> int:
     processed = 0
     failed = 0
 
-    with tqdm(total=len(images_to_process), desc="Processing images") as progress:
+    with tqdm(total=len(images_to_process), desc="Tagging") as progress:
         for batch in _iter_batches(images_to_process, args.batch):
             try:
                 tags_list = tagger.tag_images(batch)

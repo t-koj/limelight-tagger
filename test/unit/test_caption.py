@@ -28,7 +28,7 @@ class TestCaptionExists:
             image_path = tmppath / "image.jpg"
             image_path.touch()
 
-            caption_path = tmppath / ".tag" / "image.txt"
+            caption_path = tmppath / ".tag" / "image.jpg.txt"
             caption_path.parent.mkdir(parents=True)
             caption_path.write_text("test caption")
 
@@ -41,7 +41,7 @@ class TestCaptionExists:
             image_path = tmppath / "image.jpg"
             image_path.touch()
 
-            caption_path = tmppath / "captions" / "image.caption"
+            caption_path = tmppath / "captions" / "image.jpg.caption"
             caption_path.parent.mkdir(parents=True)
             caption_path.write_text("custom caption")
 
@@ -54,7 +54,7 @@ class TestCaptionExists:
             image_path = tmppath / "image.jpg"
             image_path.touch()
 
-            caption_path = tmppath / "image.txt"
+            caption_path = tmppath / "image.jpg.txt"
             caption_path.write_text("caption in same dir")
 
             assert caption_exists(image_path, prefix="", suffix=".txt") is True
@@ -66,35 +66,35 @@ class TestGenerateCaptionPath:
         image_path = Path("/path/to/image.jpg")
         output_path = _generate_caption_path(image_path, ".tag/", ".txt")
 
-        assert output_path == Path("/path/to/.tag/image.txt")
+        assert output_path == Path("/path/to/.tag/image.jpg.txt")
 
     def test_custom_prefix_and_suffix(self):
         """Custom prefix and suffix work correctly."""
         image_path = Path("/path/to/image.jpg")
         output_path = _generate_caption_path(image_path, "captions/", ".caption")
 
-        assert output_path == Path("/path/to/captions/image.caption")
+        assert output_path == Path("/path/to/captions/image.jpg.caption")
 
-    def test_prefix_without_trailing_slash(self):
-        """Prefix without trailing slash is handled correctly."""
+    def test_prefix_without_slash(self):
+        """Prefix without slash is handled correctly."""
         image_path = Path("/path/to/image.jpg")
         output_path = _generate_caption_path(image_path, "captions", ".txt")
 
-        assert output_path == Path("/path/to/captions/image.txt")
+        assert output_path == Path("/path/to/captionsimage.jpg.txt")
 
     def test_empty_prefix(self):
         """Empty prefix puts file in same directory."""
         image_path = Path("/path/to/image.jpg")
         output_path = _generate_caption_path(image_path, "", ".txt")
 
-        assert output_path == Path("/path/to/image.txt")
+        assert output_path == Path("/path/to/image.jpg.txt")
 
     def test_with_multiple_extensions(self):
         """Files with multiple extensions are handled."""
         image_path = Path("/path/to/image.tar.jpg")
         output_path = _generate_caption_path(image_path, ".tag/", ".txt")
 
-        assert output_path == Path("/path/to/.tag/image.tar.txt")
+        assert output_path == Path("/path/to/.tag/image.tar.jpg.txt")
 
 
 class TestExtractParentName:
@@ -131,7 +131,7 @@ class TestWriteCaption:
             tags = ["tag1", "tag2", "tag3"]
             write_caption(image_path, tags, prefix=".tag/", suffix=".txt")
 
-            caption_path = tmppath / ".tag" / "image.txt"
+            caption_path = tmppath / ".tag" / "image.jpg.txt"
             assert caption_path.exists()
             assert caption_path.read_text() == "tag1, tag2, tag3"
 
@@ -145,7 +145,7 @@ class TestWriteCaption:
             tags = ["tag1"]
             write_caption(image_path, tags, prefix="deep/nested/path/", suffix=".txt")
 
-            caption_path = tmppath / "deep" / "nested" / "path" / "image.txt"
+            caption_path = tmppath / "deep" / "nested" / "path" / "image.jpg.txt"
             assert caption_path.exists()
 
     def test_write_caption_with_parent_name(self):
@@ -160,7 +160,7 @@ class TestWriteCaption:
             tags = ["tag1", "tag2"]
             write_caption(image_path, tags, prefix="", suffix=".txt", add_parent_name=True)
 
-            caption_path = category_dir / "image.txt"
+            caption_path = category_dir / "image.jpg.txt"
             assert caption_path.exists()
             assert caption_path.read_text() == "category1, tag1, tag2"
 
@@ -176,7 +176,7 @@ class TestWriteCaption:
             tags = ["tag1", "tag2"]
             write_caption(image_path, tags, prefix="", suffix=".txt", add_parent_name=False)
 
-            caption_path = category_dir / "image.txt"
+            caption_path = category_dir / "image.jpg.txt"
             assert caption_path.read_text() == "tag1, tag2"
 
     def test_write_caption_overwrites_existing(self):
@@ -186,7 +186,7 @@ class TestWriteCaption:
             image_path = tmppath / "image.jpg"
             image_path.touch()
 
-            caption_path = tmppath / "image.txt"
+            caption_path = tmppath / "image.jpg.txt"
             caption_path.write_text("old content")
 
             tags = ["new", "tags"]
@@ -204,7 +204,7 @@ class TestWriteCaption:
             tags = []
             write_caption(image_path, tags, prefix="", suffix=".txt")
 
-            caption_path = tmppath / "image.txt"
+            caption_path = tmppath / "image.jpg.txt"
             assert caption_path.read_text() == ""
 
     def test_write_caption_with_unicode_tags(self):
@@ -217,5 +217,5 @@ class TestWriteCaption:
             tags = ["日本語", "中文", "한글"]
             write_caption(image_path, tags, prefix="", suffix=".txt")
 
-            caption_path = tmppath / "image.txt"
+            caption_path = tmppath / "image.jpg.txt"
             assert caption_path.read_text() == "日本語, 中文, 한글"

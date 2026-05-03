@@ -157,7 +157,7 @@ class TestMain:
 
             caption_dir = image_dir / ".tag"
             caption_dir.mkdir()
-            caption_file = caption_dir / "image.txt"
+            caption_file = caption_dir / "image.jpg.txt"
             caption_file.write_text("existing caption")
 
             mock_manager = MagicMock()

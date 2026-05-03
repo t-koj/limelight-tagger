@@ -15,8 +15,8 @@ def caption_exists(
 
     Args:
         image_path: Path to image file
-        prefix: Output directory prefix
-        suffix: Output file extension
+        prefix: String to prepend to filename
+        suffix: String to append to filename
 
     Returns:
         True if caption file exists
@@ -37,8 +37,8 @@ def write_caption(
     Args:
         image_path: Path to original image file
         tags: List of tags to write
-        prefix: Output directory prefix (default: ".tag/")
-        suffix: Output file extension (default: ".txt")
+        prefix: String to prepend to filename (default: ".tag/")
+        suffix: String to append to filename (default: ".txt")
         add_parent_name: Add parent directory name to tags (default: False)
 
     Raises:
@@ -68,23 +68,16 @@ def _generate_caption_path(image_path: Path, prefix: str, suffix: str) -> Path:
 
     Args:
         image_path: Path to image file
-        prefix: Directory prefix (e.g., ".tag/")
-        suffix: File extension (e.g., ".txt")
+        prefix: String to prepend to filename (e.g., ".tag/")
+        suffix: String to append to filename (e.g., ".txt")
 
     Returns:
         Path to output caption file
     """
     image_path = Path(image_path)
     image_dir = image_path.parent
-    stem = image_path.stem
-
-    if prefix.endswith("/"):
-        output_dir = image_dir / prefix.rstrip("/")
-    else:
-        output_dir = image_dir / prefix
-
-    output_filename = stem + suffix
-    return output_dir / output_filename
+    output_filename = prefix + image_path.name + suffix
+    return image_dir / output_filename
 
 
 def _extract_parent_name(image_path: Path) -> str:
