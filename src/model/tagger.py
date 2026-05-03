@@ -46,7 +46,29 @@ class ImageTagger:
             FileNotFoundError: If image file not found
             ValueError: If image format invalid
         """
-        return self.tag_images([image_path])[0]
+        try:
+            image = Image.open(image_path).convert("RGB")
+        except Exception as e:
+            logger.warning(f"Failed to load image {image_path}: {e}")
+            raise FileNotFoundError(f"Cannot load image: {image_path}") from e
+
+        tensor = self._preprocess_image(image).unsqueeze(0)
+
+        with torch.no_grad():
+            self.model.eval()
+            try:
+                output = self.model(tensor)
+            except RuntimeError as e:
+                if "out of memory" in str(e).lower():
+                    logger.warning("GPU out of memory, falling back to CPU")
+                    self.device = "cpu"
+                    self.model.to(self.device)
+                    tensor = tensor.to(self.device)
+                    output = self.model(tensor)
+                else:
+                    raise
+
+        return self._extract_tags(output[0])
 
     def tag_images(self, image_paths: list[Path]) -> list[list[str]]:
         """Infer tags for multiple images (batch processing).
@@ -57,34 +79,31 @@ class ImageTagger:
         Returns:
             List of tag lists, one per image
         """
-        all_tags = []
+        images = []
         for image_path in image_paths:
             try:
-                image = Image.open(image_path).convert("RGB")
+                images.append(Image.open(image_path).convert("RGB"))
             except Exception as e:
                 logger.warning(f"Failed to load image {image_path}: {e}")
                 raise FileNotFoundError(f"Cannot load image: {image_path}") from e
 
-            tensor = self._preprocess_image(image)
+        batch = torch.stack([self._preprocess_image(img) for img in images]).to(self.device)
 
-            with torch.no_grad():
-                self.model.eval()
-                try:
-                    output = self.model(tensor)
-                except RuntimeError as e:
-                    if "out of memory" in str(e).lower():
-                        logger.warning("GPU out of memory, falling back to CPU")
-                        self.device = "cpu"
-                        self.model.to(self.device)
-                        tensor = tensor.to(self.device)
-                        output = self.model(tensor)
-                    else:
-                        raise
+        with torch.no_grad():
+            self.model.eval()
+            try:
+                output = self.model(batch)
+            except RuntimeError as e:
+                if "out of memory" in str(e).lower():
+                    logger.warning("GPU out of memory, falling back to CPU")
+                    self.device = "cpu"
+                    self.model.to(self.device)
+                    batch = batch.to(self.device)
+                    output = self.model(batch)
+                else:
+                    raise
 
-            tags = self._extract_tags(output[0])
-            all_tags.append(tags)
-
-        return all_tags
+        return [self._extract_tags(output[i]) for i in range(len(image_paths))]
 
     def _load_model(self, model_path: Path) -> torch.nn.Module:
         """Load model from safetensors file."""
@@ -121,7 +140,7 @@ class ImageTagger:
         return tags
 
     def _preprocess_image(self, image: Image.Image) -> torch.Tensor:
-        """Preprocess image to tensor."""
+        """Preprocess image to tensor [C, H, W]."""
         image = image.resize((IMAGE_SIZE, IMAGE_SIZE), Image.Resampling.LANCZOS)
         tensor = torch.from_numpy(np.array(image)).float()
         tensor = tensor.permute(2, 0, 1) / 255.0
@@ -130,7 +149,6 @@ class ImageTagger:
         std = torch.tensor([0.229, 0.224, 0.225]).view(3, 1, 1)
         tensor = (tensor - mean) / std
 
-        tensor = tensor.unsqueeze(0).to(self.device)
         return tensor
 
     def _extract_tags(self, scores: torch.Tensor) -> list[str]:

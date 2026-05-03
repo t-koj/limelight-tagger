@@ -651,6 +651,7 @@ if image_count > 0:
 | `IMAGE_SIZE` | `448` | モデル入力画像サイズ (正方形) |
 | `DEFAULT_PREFIX` | `.tag/` | デフォルト出力ディレクトリ |
 | `DEFAULT_SUFFIX` | `.txt` | デフォルト出力拡張子 |
+| `DEFAULT_BATCH_SIZE` | `8` | デフォルトバッチサイズ |
 
 ## 8. ログ・デバッグ
 

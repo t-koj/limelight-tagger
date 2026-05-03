@@ -12,3 +12,4 @@ IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 
 DEFAULT_PREFIX = ".tag/"
 DEFAULT_SUFFIX = ".txt"
+DEFAULT_BATCH_SIZE = 8

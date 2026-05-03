@@ -6,7 +6,7 @@ from pathlib import Path
 from tqdm import tqdm
 
 from .caption import caption_exists, write_caption
-from .config import DEFAULT_PREFIX, DEFAULT_SUFFIX
+from .config import DEFAULT_BATCH_SIZE, DEFAULT_PREFIX, DEFAULT_SUFFIX
 from .model.manager import ModelManager
 from .model.tagger import ImageTagger
 from .scanner import scan_images
@@ -70,12 +70,24 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         help="Process all images including those with existing captions",
     )
     parser.add_argument(
+        "--batch",
+        type=int,
+        default=DEFAULT_BATCH_SIZE,
+        help=f"Batch size for inference (default: {DEFAULT_BATCH_SIZE})",
+    )
+    parser.add_argument(
         "--debug",
         action="store_true",
         help="Enable debug logging",
     )
 
     return parser.parse_args(argv)
+
+
+def _iter_batches(items: list, size: int):
+    """Yield successive batches from list."""
+    for i in range(0, len(items), size):
+        yield items[i : i + size]
 
 
 def _setup_logging(debug: bool = False) -> None:
@@ -119,31 +131,50 @@ def _run_pipeline(args: argparse.Namespace) -> int:
 
     logger.info(f"Found {len(image_paths)} image(s). Processing...")
 
+    images_to_process = []
+    skipped_before = 0
+
+    for image_path in image_paths:
+        if not args.update and caption_exists(image_path, args.prefix, args.suffix):
+            skipped_before += 1
+            logger.debug(f"Skipped (caption exists): {image_path}")
+        else:
+            images_to_process.append(image_path)
+
+    if not images_to_process:
+        logger.info(f"Completed: 0 processed, {skipped_before} skipped, 0 failed")
+        return 0
+
     processed = 0
-    skipped = 0
     failed = 0
 
-    for image_path in tqdm(image_paths, desc="Processing images"):
-        if not args.update and caption_exists(image_path, args.prefix, args.suffix):
-            skipped += 1
-            logger.debug(f"Skipped (caption exists): {image_path}")
-            continue
+    with tqdm(total=len(images_to_process), desc="Processing images") as progress:
+        for batch in _iter_batches(images_to_process, args.batch):
+            try:
+                tags_list = tagger.tag_images(batch)
+                for image_path, tags in zip(batch, tags_list):
+                    try:
+                        write_caption(
+                            image_path=image_path,
+                            tags=tags,
+                            prefix=args.prefix,
+                            suffix=args.suffix,
+                            add_parent_name=args.add_parent_name,
+                        )
+                        processed += 1
+                    except Exception as e:
+                        logger.warning(f"Skipped {image_path}: {e}")
+                        failed += 1
+            except Exception as e:
+                for image_path in batch:
+                    logger.warning(f"Skipped {image_path}: {e}")
+                failed += len(batch)
+            finally:
+                progress.update(len(batch))
 
-        try:
-            tags = tagger.tag_image(image_path)
-            write_caption(
-                image_path=image_path,
-                tags=tags,
-                prefix=args.prefix,
-                suffix=args.suffix,
-                add_parent_name=args.add_parent_name,
-            )
-            processed += 1
-        except Exception as e:
-            logger.warning(f"Skipped {image_path}: {e}")
-            failed += 1
-
-    logger.info(f"Completed: {processed} processed, {skipped} skipped, {failed} failed")
+    logger.info(
+        f"Completed: {processed} processed, {skipped_before} skipped, {failed} failed"
+    )
     return 0
 
 

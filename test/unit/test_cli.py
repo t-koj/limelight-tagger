@@ -61,6 +61,19 @@ class TestParseArgs:
         args = _parse_args(["/path/to/images"])
         assert args.update is False
 
+    def test_parse_batch_flag(self):
+        """Parse --batch flag."""
+        args = _parse_args([
+            "/path/to/images",
+            "--batch", "16",
+        ])
+        assert args.batch == 16
+
+    def test_parse_batch_flag_default(self):
+        """--batch flag defaults to 8."""
+        args = _parse_args(["/path/to/images"])
+        assert args.batch == 8
+
 
 class TestValidateArgs:
     def test_validate_valid_directory(self):
@@ -154,7 +167,7 @@ class TestMain:
 
             mock_scan.return_value = [image_path]
             mock_tagger = MagicMock()
-            mock_tagger.tag_image.return_value = ["new", "tags"]
+            mock_tagger.tag_images.return_value = [["new", "tags"]]
             mock_tagger_class.return_value = mock_tagger
 
             exit_code = main([str(image_dir)])
@@ -192,7 +205,7 @@ class TestMain:
 
             mock_scan.return_value = [image_path]
             mock_tagger = MagicMock()
-            mock_tagger.tag_image.return_value = ["new", "tags"]
+            mock_tagger.tag_images.return_value = [["new", "tags"]]
             mock_tagger_class.return_value = mock_tagger
 
             exit_code = main([str(image_dir), "--update"])
