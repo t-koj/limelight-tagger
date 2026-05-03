@@ -23,10 +23,15 @@ class ImageTagger:
         Args:
             model_path: Path to model.safetensors
             tags_path: Path to selected_tags.csv
-            device: "cuda", "cpu", or None (auto-detect)
+            device: "cuda", "mps", "cpu", or None (auto-detect)
         """
         if device is None:
-            device = "cuda" if torch.cuda.is_available() else "cpu"
+            if torch.cuda.is_available():
+                device = "cuda"
+            elif torch.backends.mps.is_available():
+                device = "mps"
+            else:
+                device = "cpu"
         self.device = device
         logger.info(f"Using device: {self.device}")
 
