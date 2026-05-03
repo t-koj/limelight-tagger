@@ -1,9 +1,4 @@
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
-
-from config import (
+from src.config import (
     DEFAULT_PREFIX,
     DEFAULT_SUFFIX,
     IMAGE_EXTENSIONS,

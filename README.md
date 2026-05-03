@@ -25,7 +25,7 @@ pip install -e ".[dev]"
 ### Basic Usage
 
 ```bash
-limelight-tagger /path/to/images
+lltag /path/to/images
 ```
 
 This will:
@@ -36,7 +36,7 @@ This will:
 ### Advanced Options
 
 ```bash
-limelight-tagger /path/to/images \
+lltag /path/to/images \
   --prefix "captions/" \      # Custom output directory
   --suffix ".caption" \        # Custom file extension
   --add-parent-name            # Add parent directory name to tags
@@ -55,19 +55,19 @@ limelight-tagger /path/to/images \
 
 **Example 1: Default behavior**
 ```bash
-limelight-tagger /path/to/images
+lltag /path/to/images
 ```
 Creates: `/path/to/images/.tag/image.txt`
 
 **Example 2: Custom prefix and suffix**
 ```bash
-limelight-tagger /path/to/images --prefix "tags/" --suffix ".tags"
+lltag /path/to/images --prefix "tags/" --suffix ".tags"
 ```
 Creates: `/path/to/images/tags/image.tags`
 
 **Example 3: Add parent directory as tag**
 ```bash
-limelight-tagger /path/to/images --add-parent-name
+lltag /path/to/images --add-parent-name
 ```
 If structure is:
 ```
@@ -90,9 +90,9 @@ Tags are sorted by confidence (highest first) and only tags with confidence ≥ 
 
 The model is automatically downloaded on first run and cached in the OS-standard data directory:
 
-- **macOS**: `~/Library/Application Support/limelight-tagger`
-- **Linux**: `~/.local/share/limelight-tagger`
-- **Windows**: `%APPDATA%\limelight-tagger`
+- **macOS**: `~/Library/Application Support/jp.kvi.app.lltag`
+- **Linux**: `~/.local/share/jp.kvi.app.lltag`
+- **Windows**: `%APPDATA%\jp.kvi.app.lltag`
 
 Model files:
 - `model.safetensors` (~1.1 GB)
@@ -107,7 +107,7 @@ The tool automatically detects and uses GPU if available:
 
 To force CPU usage, set environment variable:
 ```bash
-CUDA_VISIBLE_DEVICES="" limelight-tagger /path/to/images
+CUDA_VISIBLE_DEVICES="" lltag /path/to/images
 ```
 
 ## Development

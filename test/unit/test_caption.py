@@ -1,12 +1,9 @@
-import sys
 import tempfile
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
-
-from caption import (
+from src.caption import (
     _extract_parent_name,
     _generate_caption_path,
     write_caption,

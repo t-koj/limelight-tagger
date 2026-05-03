@@ -14,7 +14,7 @@ class ModelManager:
     """Manage model download and caching."""
 
     def __init__(self):
-        self.data_dir = Path(platformdirs.user_data_dir("limelight-tagger"))
+        self.data_dir = Path(platformdirs.user_data_dir("jp.kvi.app.lltag"))
 
     def ensure_model_loaded(self) -> None:
         """Ensure model and tags files exist. Download if missing."""

@@ -30,7 +30,7 @@ dev = [
 ]
 
 [project.scripts]
-limelight-tagger = "src.cli:main"
+lltag = "src.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src"]

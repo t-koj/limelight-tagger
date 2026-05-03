@@ -145,7 +145,7 @@ classDiagram
 
 **入力**:
 ```
-limelight-tagger input_dir [--prefix PREFIX] [--suffix SUFFIX] [--add-parent-name]
+lltag input_dir [--prefix PREFIX] [--suffix SUFFIX] [--add-parent-name]
 ```
 
 **処理フロー**:
@@ -235,10 +235,9 @@ class ModelManager:
 ```
 
 **データディレクトリ**:
-- macOS: `~/Library/Application Support/limelight-tagger`
-- Linux: `~/.local/share/limelight-tagger`
-- Windows: `%APPDATA%\limelight-tagger`
-- 実装: `platformdirs.user_data_dir("limelight-tagger")`
+- macOS: `~/Library/Application Support/jp.kvi.app.lltag`
+- Linux: `~/.local/share/jp.kvi.app.lltag`
+- Windows: `%APPDATA%\jp.kvi.app.lltag`
 
 **ダウンロード戦略**:
 - `huggingface_hub.hf_hub_download()` を使用
@@ -435,7 +434,7 @@ sequenceDiagram
     participant Scanner
     participant CaptionWriter
     
-    User ->> CLI: limelight-tagger input_dir
+    User ->> CLI: lltag input_dir
     
     CLI ->> CLI: 引数解析・検証
     
@@ -480,7 +479,7 @@ sequenceDiagram
 
 ```mermaid
 graph TD
-    START["🎬 開始<br/>limelight-tagger input_dir"]
+    START["🎬 開始<br/>lltag input_dir"]
     PARSE["📋 引数解析・検証"]
     VALIDATE["✓ 入力ディレクトリ確認"]
     

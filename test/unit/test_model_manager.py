@@ -1,14 +1,11 @@
-import sys
 import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
-
-from config import MODEL_FILE, TAGS_FILE
-from model.manager import ModelManager
+from src.config import MODEL_FILE, TAGS_FILE
+from src.model.manager import ModelManager
 
 
 class TestModelManager:
@@ -30,7 +27,7 @@ class TestModelManager:
         tags_path = manager.get_tags_path()
         assert tags_path.name == TAGS_FILE
 
-    @patch("limelight_tagger.model.manager.hf_hub_download")
+    @patch("src.model.manager.hf_hub_download")
     def test_ensure_model_loaded_with_cache(self, mock_download):
         """ensure_model_loaded skips download if cache exists."""
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -47,21 +44,24 @@ class TestModelManager:
 
             mock_download.assert_not_called()
 
-    @patch("limelight_tagger.model.manager.hf_hub_download")
-    def test_ensure_model_loaded_downloads_missing_files(self, mock_download):
+    @patch("src.model.manager.hf_hub_download")
+    @patch("src.model.manager.shutil.copy")
+    def test_ensure_model_loaded_downloads_missing_files(self, mock_copy, mock_download):
         """ensure_model_loaded downloads if files missing."""
         with tempfile.TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir)
             manager = ModelManager()
             manager.data_dir = tmppath
 
-            mock_download.return_value = str(tmppath / MODEL_FILE)
+            # Mock hf_hub_download to return a fake path
+            mock_download.return_value = "/fake/downloaded/path"
 
             manager.ensure_model_loaded()
 
             assert mock_download.call_count == 2
+            assert mock_copy.call_count == 2
 
-    @patch("limelight_tagger.model.manager.hf_hub_download")
+    @patch("src.model.manager.hf_hub_download")
     def test_ensure_model_loaded_raises_on_download_failure(self, mock_download):
         """ensure_model_loaded raises RuntimeError on download failure."""
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -78,4 +78,4 @@ class TestModelManager:
         """Data directory follows platform conventions."""
         manager = ModelManager()
         data_dir_str = str(manager.data_dir)
-        assert "limelight-tagger" in data_dir_str
+        assert "jp.kvi.app.lltag" in data_dir_str

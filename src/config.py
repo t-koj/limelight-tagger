@@ -1,5 +1,6 @@
 from pathlib import Path
 
+APP_NAME = "lltag"
 MODEL_REPO_ID = "SmilingWolf/wd-eva02-large-tagger-v3"
 MODEL_FILE = "model.safetensors"
 TAGS_FILE = "selected_tags.csv"

@@ -1,13 +1,10 @@
-import sys
 import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
-
-from cli import _parse_args, _validate_args, main
+from src.cli import _parse_args, _validate_args, main
 
 
 class TestParseArgs:
@@ -83,7 +80,7 @@ class TestMain:
         exit_code = main(["/nonexistent/path"])
         assert exit_code == 1
 
-    @patch("limelight_tagger.cli.ModelManager")
+    @patch("src.cli.ModelManager")
     def test_main_with_model_error_returns_2(self, mock_manager_class):
         """main returns exit code 2 on model initialization error."""
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -94,9 +91,9 @@ class TestMain:
             exit_code = main([tmpdir])
             assert exit_code == 2
 
-    @patch("limelight_tagger.cli.scan_images")
-    @patch("limelight_tagger.cli.ImageTagger")
-    @patch("limelight_tagger.cli.ModelManager")
+    @patch("src.cli.scan_images")
+    @patch("src.cli.ImageTagger")
+    @patch("src.cli.ModelManager")
     def test_main_empty_directory_returns_0(self, mock_manager_class, mock_tagger_class, mock_scan):
         """main returns 0 for empty directory."""
         with tempfile.TemporaryDirectory() as tmpdir:

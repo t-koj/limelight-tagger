@@ -1,17 +1,14 @@
-import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
-
-from cli import main
+from src.cli import main
 
 
 class TestPipeline:
-    @patch("cli.ImageTagger")
-    @patch("cli.ModelManager")
+    @patch("src.cli.ImageTagger")
+    @patch("src.cli.ModelManager")
     def test_pipeline_with_single_image(self, mock_manager_class, mock_tagger_class, temp_image_dir):
         """Pipeline processes single image successfully."""
         mock_manager = MagicMock()
@@ -26,8 +23,8 @@ class TestPipeline:
         exit_code = main([str(temp_image_dir)])
         assert exit_code == 0
 
-    @patch("cli.ImageTagger")
-    @patch("cli.ModelManager")
+    @patch("src.cli.ImageTagger")
+    @patch("src.cli.ModelManager")
     def test_pipeline_with_custom_prefix_suffix(
         self, mock_manager_class, mock_tagger_class, temp_image_dir
     ):
@@ -53,8 +50,8 @@ class TestPipeline:
         assert caption_path.exists()
         assert caption_path.read_text() == "tag1, tag2"
 
-    @patch("cli.ImageTagger")
-    @patch("cli.ModelManager")
+    @patch("src.cli.ImageTagger")
+    @patch("src.cli.ModelManager")
     def test_pipeline_with_add_parent_name(
         self, mock_manager_class, mock_tagger_class, temp_nested_image_dir
     ):
@@ -84,8 +81,8 @@ class TestPipeline:
         assert "tag1" in content
         assert "tag2" in content
 
-    @patch("cli.ImageTagger")
-    @patch("cli.ModelManager")
+    @patch("src.cli.ImageTagger")
+    @patch("src.cli.ModelManager")
     def test_pipeline_handles_tagger_error_gracefully(
         self, mock_manager_class, mock_tagger_class, temp_image_dir
     ):
@@ -111,8 +108,8 @@ class TestPipeline:
         captions = list(temp_image_dir.glob(".tag/*.txt"))
         assert len(captions) == 2
 
-    @patch("cli.ImageTagger")
-    @patch("cli.ModelManager")
+    @patch("src.cli.ImageTagger")
+    @patch("src.cli.ModelManager")
     def test_pipeline_creates_progress_bar_for_multiple_images(
         self, mock_manager_class, mock_tagger_class, temp_image_dir
     ):
@@ -126,7 +123,7 @@ class TestPipeline:
         mock_tagger.tag_image.return_value = ["tag1", "tag2"]
         mock_tagger_class.return_value = mock_tagger
 
-        with patch("limelight_tagger.cli.tqdm") as mock_tqdm:
+        with patch("src.cli.tqdm") as mock_tqdm:
             mock_tqdm.return_value = temp_image_dir.glob("*.jpg")
             exit_code = main([str(temp_image_dir)])
             assert exit_code == 0

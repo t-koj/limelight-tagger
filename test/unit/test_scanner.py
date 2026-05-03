@@ -1,12 +1,9 @@
-import sys
 import tempfile
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
-
-from scanner import scan_images
+from src.scanner import scan_images
 
 
 class TestScanImages:
