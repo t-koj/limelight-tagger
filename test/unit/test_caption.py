@@ -6,8 +6,58 @@ import pytest
 from src.caption import (
     _extract_parent_name,
     _generate_caption_path,
+    caption_exists,
     write_caption,
 )
+
+
+class TestCaptionExists:
+    def test_caption_does_not_exist(self):
+        """caption_exists returns False when caption file does not exist."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmppath = Path(tmpdir)
+            image_path = tmppath / "image.jpg"
+            image_path.touch()
+
+            assert caption_exists(image_path, prefix=".tag/", suffix=".txt") is False
+
+    def test_caption_exists(self):
+        """caption_exists returns True when caption file exists."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmppath = Path(tmpdir)
+            image_path = tmppath / "image.jpg"
+            image_path.touch()
+
+            caption_path = tmppath / ".tag" / "image.txt"
+            caption_path.parent.mkdir(parents=True)
+            caption_path.write_text("test caption")
+
+            assert caption_exists(image_path, prefix=".tag/", suffix=".txt") is True
+
+    def test_caption_exists_with_custom_prefix_and_suffix(self):
+        """caption_exists respects custom prefix and suffix."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmppath = Path(tmpdir)
+            image_path = tmppath / "image.jpg"
+            image_path.touch()
+
+            caption_path = tmppath / "captions" / "image.caption"
+            caption_path.parent.mkdir(parents=True)
+            caption_path.write_text("custom caption")
+
+            assert caption_exists(image_path, prefix="captions/", suffix=".caption") is True
+
+    def test_caption_exists_empty_prefix(self):
+        """caption_exists works with empty prefix."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmppath = Path(tmpdir)
+            image_path = tmppath / "image.jpg"
+            image_path.touch()
+
+            caption_path = tmppath / "image.txt"
+            caption_path.write_text("caption in same dir")
+
+            assert caption_exists(image_path, prefix="", suffix=".txt") is True
 
 
 class TestGenerateCaptionPath:

@@ -48,6 +48,19 @@ class TestParseArgs:
         ])
         assert args.suffix == ".json"
 
+    def test_parse_update_flag(self):
+        """Parse --update flag."""
+        args = _parse_args([
+            "/path/to/images",
+            "--update",
+        ])
+        assert args.update is True
+
+    def test_parse_update_flag_default(self):
+        """--update flag defaults to False."""
+        args = _parse_args(["/path/to/images"])
+        assert args.update is False
+
 
 class TestValidateArgs:
     def test_validate_valid_directory(self):
@@ -111,3 +124,79 @@ class TestMain:
         """main with no args shows help."""
         with pytest.raises(SystemExit):
             main([])
+
+    @patch("src.cli.write_caption")
+    @patch("src.cli.ImageTagger")
+    @patch("src.cli.scan_images")
+    @patch("src.cli.ModelManager")
+    def test_main_skips_existing_captions(
+        self, mock_manager_class, mock_scan, mock_tagger_class, mock_write
+    ):
+        """main skips images with existing captions."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmppath = Path(tmpdir)
+
+            # Create image and caption file
+            image_dir = tmppath / "images"
+            image_dir.mkdir()
+            image_path = image_dir / "image.jpg"
+            image_path.touch()
+
+            caption_dir = image_dir / ".tag"
+            caption_dir.mkdir()
+            caption_file = caption_dir / "image.txt"
+            caption_file.write_text("existing caption")
+
+            mock_manager = MagicMock()
+            mock_manager.get_model_path.return_value = Path("/model")
+            mock_manager.get_tags_path.return_value = Path("/tags")
+            mock_manager_class.return_value = mock_manager
+
+            mock_scan.return_value = [image_path]
+            mock_tagger = MagicMock()
+            mock_tagger.tag_image.return_value = ["new", "tags"]
+            mock_tagger_class.return_value = mock_tagger
+
+            exit_code = main([str(image_dir)])
+
+            # Should not call write_caption when caption exists and --update not set
+            assert exit_code == 0
+            mock_write.assert_not_called()
+
+    @patch("src.cli.write_caption")
+    @patch("src.cli.ImageTagger")
+    @patch("src.cli.scan_images")
+    @patch("src.cli.ModelManager")
+    def test_main_processes_with_update_flag(
+        self, mock_manager_class, mock_scan, mock_tagger_class, mock_write
+    ):
+        """main processes all images when --update flag is set."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmppath = Path(tmpdir)
+
+            # Create image and caption file
+            image_dir = tmppath / "images"
+            image_dir.mkdir()
+            image_path = image_dir / "image.jpg"
+            image_path.touch()
+
+            caption_dir = image_dir / ".tag"
+            caption_dir.mkdir()
+            caption_file = caption_dir / "image.txt"
+            caption_file.write_text("existing caption")
+
+            mock_manager = MagicMock()
+            mock_manager.get_model_path.return_value = Path("/model")
+            mock_manager.get_tags_path.return_value = Path("/tags")
+            mock_manager_class.return_value = mock_manager
+
+            mock_scan.return_value = [image_path]
+            mock_tagger = MagicMock()
+            mock_tagger.tag_image.return_value = ["new", "tags"]
+            mock_tagger_class.return_value = mock_tagger
+
+            exit_code = main([str(image_dir), "--update"])
+
+            # Should call write_caption even when caption exists with --update
+            assert exit_code == 0
+            mock_write.assert_called_once()

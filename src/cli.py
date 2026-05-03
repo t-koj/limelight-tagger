@@ -5,7 +5,7 @@ from pathlib import Path
 
 from tqdm import tqdm
 
-from .caption import write_caption
+from .caption import caption_exists, write_caption
 from .config import DEFAULT_PREFIX, DEFAULT_SUFFIX
 from .model.manager import ModelManager
 from .model.tagger import ImageTagger
@@ -65,6 +65,11 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         help="Add parent directory name as a tag",
     )
     parser.add_argument(
+        "--update",
+        action="store_true",
+        help="Process all images including those with existing captions",
+    )
+    parser.add_argument(
         "--debug",
         action="store_true",
         help="Enable debug logging",
@@ -115,9 +120,15 @@ def _run_pipeline(args: argparse.Namespace) -> int:
     logger.info(f"Found {len(image_paths)} image(s). Processing...")
 
     processed = 0
+    skipped = 0
     failed = 0
 
     for image_path in tqdm(image_paths, desc="Processing images"):
+        if not args.update and caption_exists(image_path, args.prefix, args.suffix):
+            skipped += 1
+            logger.debug(f"Skipped (caption exists): {image_path}")
+            continue
+
         try:
             tags = tagger.tag_image(image_path)
             write_caption(
@@ -132,7 +143,7 @@ def _run_pipeline(args: argparse.Namespace) -> int:
             logger.warning(f"Skipped {image_path}: {e}")
             failed += 1
 
-    logger.info(f"Completed: {processed} processed, {failed} failed")
+    logger.info(f"Completed: {processed} processed, {skipped} skipped, {failed} failed")
     return 0
 
 

@@ -6,6 +6,25 @@ from .config import DEFAULT_PREFIX, DEFAULT_SUFFIX
 logger = logging.getLogger(__name__)
 
 
+def caption_exists(
+    image_path: Path,
+    prefix: str = DEFAULT_PREFIX,
+    suffix: str = DEFAULT_SUFFIX,
+) -> bool:
+    """Check if a caption file already exists for the given image.
+
+    Args:
+        image_path: Path to image file
+        prefix: Output directory prefix
+        suffix: Output file extension
+
+    Returns:
+        True if caption file exists
+    """
+    output_path = _generate_caption_path(image_path, prefix, suffix)
+    return output_path.exists()
+
+
 def write_caption(
     image_path: Path,
     tags: list[str],
