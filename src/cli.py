@@ -123,7 +123,7 @@ def _run_pipeline(args: argparse.Namespace) -> int:
     )
 
     logger.info(f"Scanning images in {input_dir}...")
-    image_paths = list(scan_images(input_dir))
+    image_paths = sorted(scan_images(input_dir))
 
     if not image_paths:
         logger.info("No images found.")

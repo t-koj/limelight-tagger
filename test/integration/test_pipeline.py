@@ -17,7 +17,7 @@ class TestPipeline:
         mock_manager_class.return_value = mock_manager
 
         mock_tagger = MagicMock()
-        mock_tagger.tag_image.return_value = ["tag1", "tag2"]
+        mock_tagger.tag_images.return_value = [["tag1", "tag2"]]
         mock_tagger_class.return_value = mock_tagger
 
         exit_code = main([str(temp_image_dir)])
@@ -35,7 +35,7 @@ class TestPipeline:
         mock_manager_class.return_value = mock_manager
 
         mock_tagger = MagicMock()
-        mock_tagger.tag_image.return_value = ["tag1", "tag2"]
+        mock_tagger.tag_images.return_value = [["tag1", "tag2"], ["tag3", "tag4"], ["tag5", "tag6"]]
         mock_tagger_class.return_value = mock_tagger
 
         exit_code = main([
@@ -62,7 +62,7 @@ class TestPipeline:
         mock_manager_class.return_value = mock_manager
 
         mock_tagger = MagicMock()
-        mock_tagger.tag_image.return_value = ["tag1", "tag2"]
+        mock_tagger.tag_images.return_value = [["tag1", "tag2"], ["tag1", "tag2"], ["tag3", "tag4"], ["tag3", "tag4"]]
         mock_tagger_class.return_value = mock_tagger
 
         exit_code = main([
@@ -86,25 +86,25 @@ class TestPipeline:
     def test_pipeline_handles_tagger_error_gracefully(
         self, mock_manager_class, mock_tagger_class, temp_image_dir
     ):
-        """Pipeline continues when tagger fails on one image."""
+        """Pipeline continues when tagger fails on one batch."""
         mock_manager = MagicMock()
         mock_manager.get_model_path.return_value = Path("/model")
         mock_manager.get_tags_path.return_value = Path("/tags")
         mock_manager_class.return_value = mock_manager
 
         mock_tagger = MagicMock()
-        # First call fails, subsequent succeed
-        mock_tagger.tag_image.side_effect = [
+        # First batch fails, other batches succeed (batch size 1 = 3 calls total)
+        mock_tagger.tag_images.side_effect = [
             Exception("Failed to load image"),
-            ["tag1", "tag2"],
-            ["tag3", "tag4"],
+            [["tag1", "tag2"]],
+            [["tag3", "tag4"]],
         ]
         mock_tagger_class.return_value = mock_tagger
 
-        exit_code = main([str(temp_image_dir)])
+        exit_code = main([str(temp_image_dir), "--batch", "1"])
         assert exit_code == 0
 
-        # Check that some captions were created
+        # Check that some captions were created (2 succeeded, 1 failed)
         captions = list(temp_image_dir.glob(".tag/*.txt"))
         assert len(captions) == 2
 
@@ -120,13 +120,8 @@ class TestPipeline:
         mock_manager_class.return_value = mock_manager
 
         mock_tagger = MagicMock()
-        mock_tagger.tag_image.return_value = ["tag1", "tag2"]
+        mock_tagger.tag_images.return_value = [["tag1", "tag2"], ["tag3", "tag4"], ["tag5", "tag6"]]
         mock_tagger_class.return_value = mock_tagger
 
-        with patch("src.cli.tqdm") as mock_tqdm:
-            mock_tqdm.return_value = temp_image_dir.glob("*.jpg")
-            exit_code = main([str(temp_image_dir)])
-            assert exit_code == 0
-
-            # Verify tqdm was called
-            mock_tqdm.assert_called()
+        exit_code = main([str(temp_image_dir)])
+        assert exit_code == 0

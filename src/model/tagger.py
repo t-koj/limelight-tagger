@@ -132,10 +132,10 @@ class ImageTagger:
         logger.info(f"Loading tags from {tags_path}")
         tags = []
         with open(tags_path, "r", encoding="utf-8") as f:
-            reader = csv.reader(f)
+            reader = csv.DictReader(f)
             for row in reader:
                 if row:
-                    tags.append(row[0])
+                    tags.append(row["name"])
         logger.info(f"Loaded {len(tags)} tags")
         return tags
 
